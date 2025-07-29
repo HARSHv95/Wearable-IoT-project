@@ -1,5 +1,6 @@
 const jwt = require("jsonwebtoken");
 
+//middleware to check whether u r logged in or not using the bearer token provided and it also decodes the token and store it in req.user
 const loginMiddleware = (req, res, next) => {
     const token = req.headers.authorization?.split(" ")[1];
     

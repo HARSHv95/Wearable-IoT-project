@@ -1,3 +1,4 @@
+//middleware to check whether u r a admin or not
 const adminMiddleware = (req, res, next) => {
     try{
         const role = req.user.role;

@@ -122,6 +122,7 @@ const loginFunction = async(req, res)=> {
             role : checkUserExists.role,
             number : checkUserExists.PhoneNumber,
             accessUsers : UserStats.accessUsers,
+            gender: UserStats.basicStats.gender
         }, process.env.JWT_SECRET_KEY);
 
         //returning success message with the access token
@@ -274,6 +275,14 @@ const storeVitals= async(req, res)=>{
 //storing menstrual tracking data
 const storeMenstrualTrack = async(req, res)=>{
     try{
+        //checking the gender criteria for menstrual tracking
+        if(req.user.gender === "Male"){
+            return res.status(400).json({
+                success : false,
+                message : "Menstrual tracking is not applicable"
+            })
+        }
+
         //getting the user ID from the email and phone number of the user which is stored in req.user by login middleware
         const userId = req.user.email.split('@')[0] + req.user.number;
         const stats = await HealthStats.findOne({ID: userId});
@@ -285,14 +294,6 @@ const storeMenstrualTrack = async(req, res)=>{
                 message : "User stats not found"
             })
         };
-
-        //checking the gender criteria for menstrual tracking
-        if(stats.basicStats.gender === "Male"){
-            return res.status(400).json({
-                success : false,
-                message : "Menstrual tracking is not applicable"
-            })
-        }
 
         //getting the period date from the request body or using the current date if not provided
         const periodDate = (req.body && req.body.periodDate) ? new Date(req.body.periodDate):  new Date();
@@ -382,16 +383,18 @@ const storeMenstrualTrack = async(req, res)=>{
 //function to get all the previous menstrual tracking data of the user
 const getAllPrevMensesStats = async(req, res)=>{
     try{
-        //getting the user ID from the email and phone number of the user which is stored in req.user by login middleware
-        const userId = req.user.email.split('@')[0] + req.user.number;
-        const stats = await HealthStats.findOne({ID: userId});
-        
-        if(stats.basicStats.gender === "Male"){
+        //checking the gender criteria for mentrual tracking
+        if(req.user.gender === "Male"){
             return res.status(400).json({
                 success : false,
                 message : "Menstrual tracking is not applicable"
             })
         }
+        //getting the user ID from the email and phone number of the user which is stored in req.user by login middleware
+        const userId = req.user.email.split('@')[0] + req.user.number;
+        const stats = await HealthStats.findOne({ID: userId});
+
+        //checking whether the health stats are present or not
         if(!stats || !stats.basicStats.mensesTrack){
             return res.status(404).json({
                 success : false,
@@ -399,6 +402,7 @@ const getAllPrevMensesStats = async(req, res)=>{
             });
         }
 
+        //returning an array of all the previous menstrual dates and previous ovulation dates
         return res.status(200).json({
             success : true,
             message : "Menstrual tracking data retrieved successfully",
@@ -409,6 +413,7 @@ const getAllPrevMensesStats = async(req, res)=>{
         
     }
     catch(error){
+        //returning error message if there is an error
         return res.status(500).json({
             success : false,
             message : error.message
@@ -416,11 +421,14 @@ const getAllPrevMensesStats = async(req, res)=>{
     }
 }
 
+//function to get the stats as an admin
 const getAdminStats = async(req, res)=>{
     try{
+        //getting the user ID from the email and phone number of the user which is stored in req.user by login middleware
         const userId = req.user.email.split('@')[0] + req.user.number;
         const stats = await HealthStats.findOne({ID: userId});
 
+        //checking whether the health stats are present or not
         if(!stats || stats.vitals.length === 0){
             return res.status(404).json({
                 success : false,
@@ -428,14 +436,17 @@ const getAdminStats = async(req, res)=>{
             });
         }
 
+        //getting the list of all the ids that the admin has access to
         const accessUsers = stats.accessUsers;
         
+        //getting all the health stats of the user that the admin has access to and storing the object in the dictionary
         let responseData = {};
 
         for (let index = 0; index < accessUsers.length; index++) {
             const element = accessUsers[index];
             const userData = await HealthStats.findOne({id: element});
             
+            //only appending the latest vitals and basic stats of the user
             if(userData && userData.vitals.length > 0){
                 const latestVitals = userData.vitals.sort((a, b) => b.timestamp - a.timestamp)[0];
                 responseData[userData.basicStats.fullname] = { ...userData.basicStats, ...latestVitals};
@@ -444,6 +455,7 @@ const getAdminStats = async(req, res)=>{
             }  
         }
 
+        //returning a dictionary of objects where keys are the username of the particular user
         return res.status(200).json({
             success : true,
             message : "Admin stats retrieved successfully",
@@ -452,6 +464,7 @@ const getAdminStats = async(req, res)=>{
         
     }
     catch(error){
+        //returning an error message if there is an error
         return res.status(500).json({
             success : false,
             message : error.message
@@ -459,11 +472,14 @@ const getAdminStats = async(req, res)=>{
     }
 }
 
+//function to add users under a particular admin
 const addAccessUser = async(req, res) => {
     try{
+        //getting the user ID from the email and phone number of the user which is stored in req.user by login middleware
         const userId = req.user.email.split('@')[0] + req.user.number;
         const stats = await HealthStats.findOne({ID: userId});
 
+        //checking whether the stats exists or not
         if(!stats){
             return res.status(404).json({
                 success : false,
@@ -471,8 +487,10 @@ const addAccessUser = async(req, res) => {
             });
         }
 
+        //getting the array of usernames from the request body that are to be added under the admin
         const {accessUserName} = req.body.addUsers;
 
+        //iterating through the array and storing all the unique userID in the accessUsers array of the admin in the database
         for(let i = 0; i < accessUserName.length; i++){
             const user = await User.findOne({username: accessUserName[i]});
             if(user){
@@ -480,15 +498,17 @@ const addAccessUser = async(req, res) => {
             }
         }
 
-        
+        //saving the stats of the admin
         await stats.save();
 
+        //returning success message
         return res.status(200).json({
             success : true,
             message : "Access user added successfully"
         });
     }
     catch(error){
+        //returning an error message if there is an error
         return res.status(500).json({
             success : false,
             message : error.message
@@ -496,11 +516,14 @@ const addAccessUser = async(req, res) => {
     }
 }
 
+//function to update some user info and basic stats
 const updateStats = async(req, res)=>{
     try{
+        //getting the user ID from the email and phone number of the user which is stored in req.user by login middleware
         const userId = req.user.email.split('@')[0] + req.user.number;
         const stats = await HealthStats.findOne({ID: userId});
 
+        //checking whether the stats exists or not
         if(!stats){
             return res.status(404).json({
                 success : false,
@@ -508,8 +531,10 @@ const updateStats = async(req, res)=>{
             });
         }
 
+        //getting the doc of the users info from the database
         const userInfo = await User.findOne({email: req.user.email});
 
+        // checking if there exists any info that is provided in the request body that needs to replaced and replacing it.
         userInfo.email = req.body.email ? req.body.email : userInfo.email;
         userInfo.PhoneNumber = req.body.number ? req.body.number : userInfo.PhoneNumber;
         userInfo.role = req.body.role ? req.body.role : userInfo.role;
@@ -522,15 +547,18 @@ const updateStats = async(req, res)=>{
         stats.basicStats.bmi = (stats.basicStats.height != "NA" && stats.basicStats.weight != "NA") ? `${Number(stats.basicStats.weight)*100*100/(Number(stats.basicStats.height)*Number(stats.basicStats.height))}` : stats.basicStats.bmi;
         stats.basicStats.gender = req.body.gender ? req.body.gender : stats.basicStats.gender;
         
+        //saving the stats and userInfo
         await userInfo.save();
         await stats.save();
 
+        //returning success message
         return res.status(200).json({
             success : true,
             message : "User stats updated successfully",
         });
     }
     catch(error){
+        //returning an error message if there is an error
         return res.status(500).json({
             success : false,
             message : error.message
@@ -538,11 +566,14 @@ const updateStats = async(req, res)=>{
     }
 }
 
+//function to get stats for super-admin
 const superAdminStats = async(req, res)=>{
     try{
+        //getting all the users that stored in the database
         const allUsers = await User.find({});
         const resData = {};
         
+        //iterating through all then users and creating their userID and getting their latest vitals and basic stats and storing them in the dictionary with the key as their usernames
         for(const user of allUsers){
             const userId = user.email.split('@')[0] + user.PhoneNumber;
             const stats = await HealthStats.findOne({ID: userId});
@@ -563,6 +594,7 @@ const superAdminStats = async(req, res)=>{
             }
         }
 
+        //returning the dictionary of all the stats
         return res.status(200).json({
             success : true,
             message : "Super admin stats retrieved successfully",
@@ -571,6 +603,7 @@ const superAdminStats = async(req, res)=>{
         
     }
     catch(error){
+        //returning an error message if there is an error message
         return res.status(500).json({
             success : false,
             message : error.message
@@ -578,4 +611,5 @@ const superAdminStats = async(req, res)=>{
     }
 }
 
+//exporting all functions
 module.exports = {RegisterUser, loginFunction, getLatestStats, getAdminStats, getPastStats, storeVitals, storeMenstrualTrack, addAccessUser, updateStats, superAdminStats, getAllPrevMensesStats};

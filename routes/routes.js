@@ -5,16 +5,16 @@ const loginMiddleware = require('../middlewares/loginmiddleware');
 const adminMiddleware = require('../middlewares/adminmiddleware');
 const superadminMiddleware = require('../middlewares/superadminmiddleware');
 
-router.post('/register', RegisterUser); 
-router.post('/login', loginFunction);
-router.get('/admin/stats', loginMiddleware, adminMiddleware, getAdminStats);
-router.get('/stats/latest', loginMiddleware, getLatestStats);
-router.get('/stats/past', loginMiddleware, getPastStats);
-router.post('/store/vitals', loginMiddleware, storeVitals);
-router.post('/add/accessUsers', loginMiddleware, addAccessUser);
-router.post('/store/menstrualTrack', loginMiddleware, storeMenstrualTrack);
-router.put('/stats/update', loginMiddleware,updateStats);
-router.get('/superadmin/stats', loginMiddleware, superadminMiddleware, superAdminStats);
-router.get('/stats/mensesTrack', loginMiddleware, getAllPrevMensesStats);
+router.post('/register', RegisterUser); //for registering the user
+router.post('/login', loginFunction);//for logging in the user
+router.get('/admin/stats', loginMiddleware, adminMiddleware, getAdminStats); //for getting the stats for an admin
+router.get('/stats/latest', loginMiddleware, getLatestStats); //for getting the latest stats of a particular user
+router.get('/stats/past', loginMiddleware, getPastStats); // for getting all the past stored stats of a particular user
+router.post('/store/vitals', loginMiddleware, storeVitals); // for storing vitals of a particular user
+router.post('/add/accessUsers', loginMiddleware, addAccessUser); //for adding the access to a particular user's stats under an admin
+router.post('/store/menstrualTrack', loginMiddleware, storeMenstrualTrack); // for storing the menstrual track and getting the next menstrual date and ovulation date
+router.put('/stats/update', loginMiddleware,updateStats); // for updating any userInfo or basicStats of a particular user
+router.get('/superadmin/stats', loginMiddleware, superadminMiddleware, superAdminStats); // getting the stats for a super-admin
+router.get('/stats/mensesTrack', loginMiddleware, getAllPrevMensesStats); //getting all the previous menstrual stats stored for a user
 
 module.exports = router;
