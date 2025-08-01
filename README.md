@@ -50,12 +50,12 @@
 - `POST /app/auth/login` - Login user
 - `POST /app/auth/store/vitals` - Store health vitals
 - `POST /app/auth/store/menstrualTrack` - Store menstrual tracking data
-- `GET /app/auth/stats/mensesTrack` - Get all previous menstrual tracking data
+- `GET /app/auth/stats/mensesTrack/past` - Get all previous menstrual tracking data
 - `GET /app/auth/admin/stats` - Get stats as admin
 - `GET /app/auth/stats/latest` - Get the most recent uploaded stat
 - `GET /app/auth/stats/past` - Get all the previous uploaded stats
 - `PUT /app/auth/add/accessUsers` - Add users under a particular admin
 - `GET /app/auth/superadmin/stats` - Get the stats for all the users those are registered
 - `PUT /app/auth/stats/update` - Update any basic stats or user info
-
+- `GET /app/auth/stats/mensesTrack/latest` - Get the latest stored menstrual Track
 

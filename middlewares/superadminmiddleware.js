@@ -1,3 +1,4 @@
+//middleware to check whether the user is super-admin or not
 const superadminMiddleware = async (req, res, next) => {
     try{
         const role = req.user.role;

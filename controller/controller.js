@@ -611,5 +611,59 @@ const superAdminStats = async(req, res)=>{
     }
 }
 
+//function to get the latest Menstrual track of a particular user
+const latestMensesTrack = async(req, res)=>{
+    try{
+        //condition to check whether the user is female or not
+        if(req.user.gender === "Male"){
+            return res.status(400).json({
+                success : false,
+                message : "Menstrual tracking is not applicable."
+            })
+        }
+
+        //creating the id to using the email and number stored in req.user from the loginMiddleware to find the healthstats
+        const userId = req.user.email.split("@")[0] + req.user.number;
+        const stats = await HealthStats.findOne({ID : userId});
+
+        //checking whether the stats exists or not
+        if(!stats){
+            return res.status(400).json({
+                success : false,
+                message : "No stats are found for the user"
+            })
+        }
+
+        //checking whether there are previous mensesTrack are stored for the user or not
+        if(!stats.mensesTrack){
+            return res.status(400).json({
+                success : false,
+                message : "No menstrual track stored for the user"
+            })
+        }
+
+        //storing all the response data in a object
+        const resData ={
+            PreviousperiodDate : stats.mensesTrack.previousMensesDate[stats.mensesTrack.previousMensesDate.length -1],
+            PreviousOvulationDate : stats.mensesTrack.previousOvulationDate[stats.mensesTrack.previousOvulationDate.length -1],
+            avegrageCycleLength : stats.mensesTrack.avegrageCycleLength
+        };
+        
+        //returning the success message with the response Data
+        return res.status(200).json({
+            success : true,
+            message : "Latest stats for the user retrived successfully",
+            data : resData
+        });
+    }
+    catch(error){
+        //returning an error message if there is an error
+        return res.status(500).json({
+            success : false,
+            message : error.message
+        })
+    }
+}
+
 //exporting all functions
-module.exports = {RegisterUser, loginFunction, getLatestStats, getAdminStats, getPastStats, storeVitals, storeMenstrualTrack, addAccessUser, updateStats, superAdminStats, getAllPrevMensesStats};
+module.exports = {RegisterUser, loginFunction, getLatestStats, getAdminStats, getPastStats, storeVitals, storeMenstrualTrack, addAccessUser, updateStats, superAdminStats, getAllPrevMensesStats, latestMensesTrack};
